@@ -1,5 +1,5 @@
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import numpy as np
 import math
 from scipy.optimize import minimize
@@ -31,7 +31,7 @@ def qiskit_main():
     
     #which PCA data matches with the timestamp?
     for pca_entry in pca_data:
-        video_name = Path(pca_entry["video_path"]).stem
+        video_name = PureWindowsPath(pca_entry["video_path"]).stem
         timestamp = pca_entry["timestamp_ms"]
         key = (video_name, timestamp)
         if key in lm_lookup:

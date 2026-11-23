@@ -68,7 +68,7 @@ def main():
             "videopath": pca_data[idx_frame]["video_path"]
         })
 
-    with open("data/quant-gen-vids/test.json", "w") as f:
+    with open("data/test-vids/test.json", "w") as f:
             json.dump(result, f, indent=2)
 
 if __name__ == "__main__":

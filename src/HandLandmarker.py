@@ -7,7 +7,7 @@ from pathlib import Path
 
 model_path = f"{Path(__file__).parent.parent}/models/hand_landmarker.task"            #mediapipe model
 video_path = sys.argv[1]                                                              #user input path to extract landmarks
-output_path = f"{Path(__file__).parent.parent}/data/raw/{Path(video_path).stem}.json" #path to store landmarks
+output_path = f"{Path(__file__).parent.parent}/data/landmarks/{Path(video_path).stem}.json" #path to store landmarks
 
 
 def extract_hand_landmarks(video_path, model_path, output_path):
@@ -39,7 +39,7 @@ def extract_hand_landmarks(video_path, model_path, output_path):
     try:
         with HandLandmarker.create_from_options(options) as landmarker:
             while True:
-                #ret is boolean return value = if you got the frame, frame is Numpy Array with (height, width, 3) -> 3 storing a list of BGR values for color 
+                #ret is boolean return value = if you got the frame, frame is Numpy Array with (height, width, 3) -> 3 storing a list of BGR values for color
                 ret, frame = cap.read()
                 if ret == False:
                     break
@@ -51,11 +51,11 @@ def extract_hand_landmarks(video_path, model_path, output_path):
 
                 if result.hand_landmarks: #if list is not empty
                     temp_list = []
-                    #loop through each landmark on the first hand 
+                    #loop through each landmark on the first hand
                     for point in result.hand_landmarks[0]: #this is a list of hands and 0 is the first hand we detect, so we're focusing on one hand
                         temp_list.append([point.x, point.y, point.z]) # save this landmark's x, y, z (21 per hand)
                     landmarks.append({"timestamp": timestamp_ms, "landmarks": temp_list})
-    finally: 
+    finally:
         cap.release()
 
     with open(output_path, "w") as f:

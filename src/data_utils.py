@@ -1,3 +1,4 @@
+import random
 import json
 from pathlib import Path
 
@@ -42,9 +43,6 @@ def load_matched_samples(pca_path, landmarks_dir, allowed_videos):
     return X, Y, video_names, timestamps
 
 
-
-
-
 '''
     X – Match PCA and landmark entries by video name and timestamp.
     X – Return PCA features, landmark targets, video names, and timestamps.
@@ -52,9 +50,13 @@ def load_matched_samples(pca_path, landmarks_dir, allowed_videos):
     Support Windows-style and POSIX-style video paths stored in JSON.
     Return landmarks with shape (samples, 21, 3).
 '''
-
-def select_evenly_by_video(X, Y, video_names, timestamps, frames_per_video=20):
+def select_evenly_by_video(X, Y, video_names, timestamps, label_num_budget, seed_num):
+    # Group Videos
     indices_by_video = {}
+    random_num = random.Random(seed_num)
+    selected_samples = []
+    hidden_frames = []
+
     for i, video_name in enumerate(video_names):
         if video_name not in indices_by_video:
             video_list = []
@@ -62,14 +64,14 @@ def select_evenly_by_video(X, Y, video_names, timestamps, frames_per_video=20):
 
         indices_by_video[video_name].append(i)
 
-    for name, indices in indices_by_video.items():
-        print("====================")
-        print("Video Name: ",name)
-        print("Length of index list:", len(indices))
-        sorted_indices = sorted(indices, key=lambda i: timestamps[i])
-        print(name, [timestamps[i] for i in sorted_indices[:5]])
+    for indices in indices_by_video.values():
+        selected = random_num.sample(indices, label_num_budget //10)
+        selected_samples.extend(selected)
+        for i in indices:
+            if i not in selected_samples:
+                hidden_frames.append(i)
 
-
+    return selected_samples, hidden_frames
 
 if __name__ == "__main__":
     X, Y, video_names, timestamps = load_matched_samples(
@@ -90,4 +92,6 @@ if __name__ == "__main__":
     print("Matched examples:", len(X))
     print("Included videos:", sorted(set(video_names)))
 
-    select_evenly_by_video(X, Y, video_names, timestamps)
+    for budget in [20, 50, 100, 200, 500]:
+        for seed in range(5):
+            picks, hidden_frames = select_evenly_by_video(X, Y, video_names, timestamps, budget, seed)

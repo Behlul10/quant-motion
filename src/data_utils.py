@@ -2,6 +2,7 @@ import random
 import json
 from pathlib import Path
 
+# matches pca with landmarks
 def load_matched_samples(pca_path, landmarks_dir, allowed_videos):
     landmark_lookup = {}
     with open(pca_path, "r", encoding="utf-8") as f:
@@ -44,11 +45,8 @@ def load_matched_samples(pca_path, landmarks_dir, allowed_videos):
 
 
 '''
-    X – Match PCA and landmark entries by video name and timestamp.
-    X – Return PCA features, landmark targets, video names, and timestamps.
-    X – Only include names listed in allowed_videos.
-    Support Windows-style and POSIX-style video paths stored in JSON.
-    Return landmarks with shape (samples, 21, 3).
+- Select random frames, and hide the rest
+- return both hidden and selected frames
 '''
 def select_evenly_by_video(X, Y, video_names, timestamps, label_num_budget, seed_num):
     # Group Videos
@@ -73,11 +71,13 @@ def select_evenly_by_video(X, Y, video_names, timestamps, label_num_budget, seed
 
     return selected_samples, hidden_frames
 
-if __name__ == "__main__":
-    X, Y, video_names, timestamps = load_matched_samples(
+#load matched samples
+def load_training_samples():
+    return load_matched_samples(
         pca_path="data/pca/training_pca.json",
         landmarks_dir="data/landmarks",
-        allowed_videos={"01_hand_wave",
+        allowed_videos={
+            "01_hand_wave",
             "02_cream_on_hand",
             "03_hand_gestures",
             "04_hand_on_wall",
@@ -89,9 +89,9 @@ if __name__ == "__main__":
             "10_playing_guitar",
         },
     )
-    print("Matched examples:", len(X))
-    print("Included videos:", sorted(set(video_names)))
 
+if __name__ == "__main__":
+    X, Y, video_names, timestamps = load_training_samples()
     for budget in [20, 50, 100, 200, 500]:
         for seed in range(5):
-            picks, hidden_frames = select_evenly_by_video(X, Y, video_names, timestamps, budget, seed)
+            picks, hidden_frames =  (X, Y, video_names, timestamps, budget, seed)

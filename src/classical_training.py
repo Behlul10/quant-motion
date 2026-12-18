@@ -1,5 +1,4 @@
 from pathlib import Path
-
 import joblib
 import numpy as np
 from sklearn.kernel_ridge import KernelRidge
@@ -8,16 +7,13 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-
 from data_utils import load_training_samples, select_evenly_by_video
-
 
 # Teacher settings to compare using only the labeled training frames.
 PARAM_GRID = {
     "kernelridge__alpha": [0.01, 0.1, 1],
     "kernelridge__gamma": [0.001, 0.01, 0.1],
 }
-
 
 def load_data(X, Y, picks, hidden_frames):
     """Split the PCA features and keep only the selected frames' (x, y) labels."""
@@ -26,19 +22,17 @@ def load_data(X, Y, picks, hidden_frames):
     Y_labeled = Y[picks, :, :2].reshape(len(picks), 42)
     return X_labeled, Y_labeled, X_unlabeled
 
-
 def landmark_error(y_true, y_pred):
     """Average distance between predicted and actual 2D landmark positions."""
     difference = (y_true - y_pred).reshape(-1, 21, 2)
     return np.linalg.norm(difference, axis=2).mean()
-
 
 def train_teacher(X_labeled, Y_labeled, X_unlabeled, labeled_videos, seed):
     """Tune the RBF teacher and predict landmarks for the unlabeled frames."""
     teacher = make_pipeline(StandardScaler(), KernelRidge(kernel="rbf"))
 
     # Each validation fold needs at least one labeled frame from every video.
-    _, frames_per_video = np.unique(labeled_videos, return_counts=True)
+    video_names, frames_per_video = np.unique(labeled_videos, return_counts=True)
     cv = StratifiedKFold(
         n_splits=min(5, frames_per_video.min()),
         shuffle=True,
@@ -55,7 +49,6 @@ def train_teacher(X_labeled, Y_labeled, X_unlabeled, labeled_videos, seed):
     search.fit(X_labeled, Y_labeled)
     return search.predict(X_unlabeled), search.best_params_
 
-
 def build_student(seed):
     """Create a fresh MLP with the same architecture for every trial."""
     return make_pipeline(
@@ -67,7 +60,6 @@ def build_student(seed):
         ),
     )
 
-
 def make_student_targets(X, Y_labeled, picks, hidden_frames, predictions):
     """Combine the selected MediaPipe labels with the teacher's predictions."""
     # Keep every target in the same row as its PCA features in X.
@@ -77,14 +69,12 @@ def make_student_targets(X, Y_labeled, picks, hidden_frames, predictions):
 
     return Y_student
 
-
 def train_student(X, targets, seed, model_path):
     """Fit and save a fresh scaler and MLP for one training condition."""
     student = build_student(seed)
     student.fit(X, targets)
     joblib.dump(student, model_path)
     return student
-
 
 def main():
     X, Y, video_names, timestamps = load_training_samples()
@@ -128,7 +118,6 @@ def main():
 
             Y_student = make_student_targets(X, Y_labeled, picks, hidden_frames, predictions)
             train_student(X, Y_student, seed, models_dir / f"rbf_{budget}_{seed}.joblib")
-
 
 if __name__ == "__main__":
     main()
